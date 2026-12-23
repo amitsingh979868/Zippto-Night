@@ -92,7 +92,7 @@ c6.metric("On-Time %", f"{on_time_pct:.2f}%")
 st.divider()
 
 # ── Tabs ───────────────────────────────────────────────────────────────────────
-tab1, tab2, tab3 = st.tabs(["Unit Economics", "Drill-down (City → Store → Hour)", "Experiment & Novelty"])
+tab1, tab2, tab3, tab4 = st.tabs(["Unit Economics", "Drill-down (City → Store → Hour)", "Experiment & Novelty", "Bonus (Spillover & Forecast)"])
 
 with tab1:
     col_a, col_b = st.columns(2)
@@ -105,13 +105,13 @@ with tab1:
             text_auto=".2f"
         )
         fig_cb.add_hline(y=0, line_dash="dash", line_color="gray")
-        st.plotly_chart(fig_cb, use_container_width=True)
+        st.plotly_chart(fig_cb, width='stretch')
 
     with col_b:
         st.subheader("Unit Economics Breakdown (Avg ₹ per Order)")
-        rev_col = "net_rev" if "net_rev" in fdf.columns else None
+        rev_col = "net_revenue" if "net_revenue" in fdf.columns else None
         rider_col = "rider_cost" if "rider_cost" in fdf.columns else None
-        pack_col = "packaging_cost" if "packaging_cost" in fdf.columns else None
+        pack_col = "packaging" if "packaging" in fdf.columns else None
         store_col = "store_cost_alloc" if "store_cost_alloc" in fdf.columns else ("store_alloc" if "store_alloc" in fdf.columns else None)
 
         if all([rev_col, rider_col, pack_col, store_col]):
@@ -124,11 +124,11 @@ with tab1:
                 textposition="outside"
             ))
             wf.update_layout(yaxis_title="₹ per Order")
-            st.plotly_chart(wf, use_container_width=True)
+            st.plotly_chart(wf, width='stretch')
         else:
             st.info("Cost component columns not found in orders_margin.csv; showing margin by hour.")
             hr_m = fdf.groupby("hour")["cm_val"].mean().reset_index()
-            st.plotly_chart(px.bar(hr_m, x="hour", y="cm_val"), use_container_width=True)
+            st.plotly_chart(px.bar(hr_m, x="hour", y="cm_val"), width='stretch')
 
 with tab2:
     st.subheader("Store-Level Performance (Filtered)")
@@ -139,13 +139,13 @@ with tab2:
         margin_per_order=("cm_val", "mean"),
         on_time_pct=("on_time", lambda s: s.mean() * 100),
     ).reset_index().sort_values("margin_per_order")
-    st.dataframe(store_tbl, use_container_width=True)
+    st.dataframe(store_tbl, width='stretch')
 
     st.subheader("Orders & Margin by Hour of Day (IST)")
     hr_tbl = fdf.groupby("hour").agg(orders=("order_id", "count"), margin_per_order=("cm_val", "mean")).reset_index()
     col_h1, col_h2 = st.columns(2)
-    col_h1.plotly_chart(px.bar(hr_tbl, x="hour", y="orders", title="Orders by Hour"), use_container_width=True)
-    col_h2.plotly_chart(px.line(hr_tbl, x="hour", y="margin_per_order", markers=True, title="Margin / Order (₹) by Hour"), use_container_width=True)
+    col_h1.plotly_chart(px.bar(hr_tbl, x="hour", y="orders", title="Orders by Hour"), width='stretch')
+    col_h2.plotly_chart(px.line(hr_tbl, x="hour", y="margin_per_order", markers=True, title="Margin / Order (₹) by Hour"), width='stretch')
 
 with tab3:
     st.subheader("Free Delivery vs Control: Weekly Lift (Novelty Effect)")
@@ -156,7 +156,36 @@ with tab3:
             title="Free Delivery Order Lift fades from +36.6% (Week 1) to 0% (Week 8)"
         )
         fig_lift.add_hline(y=0, line_dash="dash", line_color="red")
-        st.plotly_chart(fig_lift, use_container_width=True)
+        st.plotly_chart(fig_lift, width='stretch')
     if exp_summary is not None:
         st.subheader("Experiment Summary (95% CIs)")
-        st.dataframe(exp_summary, use_container_width=True)
+        st.dataframe(exp_summary, width='stretch')
+
+
+with tab4:
+    st.subheader("Bonus 1: Do Night Users Order More During the Day?")
+    try:
+        sp = pd.read_csv("data/marts/bonus_day_spillover.csv")
+        st.dataframe(sp, width='stretch')
+        fig_sp = px.bar(
+            sp.melt(id_vars="segment", value_vars=["pre_day_orders_per_user", "post_day_orders_per_user"]),
+            x="segment", y="value", color="variable", barmode="group",
+            labels={"value": "Day Orders / User", "variable": "Period", "segment": "Segment"},
+            text_auto=".2f"
+        )
+        st.plotly_chart(fig_sp, width='stretch')
+    except Exception:
+        st.info("Run `python src/bonus.py` to generate Bonus 1 data.")
+
+    st.subheader("Bonus 2: 4-Week Night Demand Forecast (Weeks 9–12)")
+    try:
+        fc = pd.read_csv("data/marts/bonus_night_forecast.csv")
+        fig_fc = px.line(
+            fc, x="week", y="orders", color="city", line_dash="type", markers=True,
+            labels={"week": "Week since Launch", "orders": "Night Orders", "city": "City", "type": "Actual / Forecast"}
+        )
+        st.plotly_chart(fig_fc, width='stretch')
+        fc_tot = fc[fc["type"] == "Forecast"].groupby("city")["orders"].sum().reset_index()
+        st.dataframe(fc_tot, width='stretch')
+    except Exception:
+        st.info("Run `python src/bonus.py` to generate Bonus 2 data.")
