@@ -1,0 +1,50 @@
+[
+ {
+  "step": 1,
+  "issue": "UTC and IST timestamps mixed (legacy_pos rows end in Z)",
+  "rows_before": 340249,
+  "rows_after": 340249,
+  "rows_affected": 102224,
+  "fix": "+5:30 on UTC rows. Rows in 00-04 window: 31298 if ignored vs 34000 correct"
+ },
+ {
+  "step": 2,
+  "issue": "City spellings/case/trailing spaces (13 variants)",
+  "rows_before": 340249,
+  "rows_after": 340249,
+  "rows_affected": 102359,
+  "fix": "strip+lower+map to 4 cities; trailing-space rows=20665"
+ },
+ {
+  "step": 3,
+  "issue": "Test orders (is_test, customer C_TEST_QA, ids T*)",
+  "rows_before": 340249,
+  "rows_after": 339332,
+  "rows_affected": 917,
+  "fix": "dropped; 34 of these rows were also duplicates"
+ },
+ {
+  "step": 4,
+  "issue": "Duplicate order rows (same order twice, once per source system)",
+  "rows_before": 339332,
+  "rows_after": 335647,
+  "rows_affected": 3685,
+  "fix": "kept first per order_id; all pairs identical after UTC fix: True"
+ },
+ {
+  "step": 5,
+  "issue": "Refunds as negative rows (-R ids)",
+  "rows_before": 335647,
+  "rows_after": 325642,
+  "rows_affected": 10005,
+  "fix": "split out, linked by id minus -R (10005/10005 matched), refund_gmv added to base order; refunded GMV total 3374553.45"
+ },
+ {
+  "step": 6,
+  "issue": "Cancelled orders",
+  "rows_before": 325642,
+  "rows_after": 316981,
+  "rows_affected": 8661,
+  "fix": "dropped; keep DELIVERED only"
+ }
+]

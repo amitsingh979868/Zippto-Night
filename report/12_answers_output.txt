@@ -1,0 +1,62 @@
+-- Q1: delivered orders after cleaning (all 16 weeks)
+ delivered_orders
+           316981
+
+-- Q2: net GMV by city since launch, ranked
+     city     net_gmv  rnk
+Bengaluru 32123771.74    1
+   Mumbai 29164027.49    2
+ Gurugram 17017372.66    3
+Hyderabad 16815852.52    4
+
+-- Q3: night share of orders since launch (%)
+ night_share_pct  night_orders  all_orders
+           16.89       29343.0      173726
+
+-- Q4: AOV (GMV) night vs day since launch
+ band    aov
+  day 575.30
+night 475.08
+
+-- Q5: on-time % (delivered_minutes <= promised_minutes) night vs day since launch
+ band  on_time_pct
+  day        66.58
+night        80.31
+
+-- Q6 + Q7 share one margin build. Night store cost = night-enabled stores per city x nights x 2300,
+
+-- Q6: contribution margin per order, night vs day
+ band  orders  cm_per_order
+  day  144383         97.17
+night   29343        -21.52
+
+-- Q7: city with the most negative night margin per order (same build; first row = answer)
+     city  night_cm_per_order
+Hyderabad              -52.14
+ Gurugram              -50.65
+   Mumbai               -9.41
+Bengaluru               -1.77
+
+-- Q8: night repeat rate (customers with a night order since launch who placed 2+ night orders)
+ night_customers  repeaters  night_repeat_pct
+            8968     7687.0             85.72
+
+-- Q9: refund rate (refunded GMV / GMV) night vs day since launch
+ band  refund_rate_pct
+  day             1.81
+night             2.72
+
+-- Q10: duplicate order rows removed (rows sharing an order_id in the raw file)
+ duplicate_rows_all  duplicate_rows_after_test_removal
+               3702                               3685
+
+-- Q11: raw rows stamped in UTC (ISO timestamp ending in Z)
+ utc_rows
+   102224
+
+-- Q12: night orders per assigned user since launch, by experiment group, and % lift
+experiment_group  assigned_users  night_orders  night_orders_per_user  lift_vs_control_pct
+         control           20902         13589                 0.6501                 0.00
+   free_delivery           21098         15754                 0.7467                14.85
+
+engine: duckdb
