@@ -157,6 +157,12 @@ with tab2:
         on_time_pct=("on_time", lambda s: s.mean() * 100),
     ).reset_index().sort_values("margin_per_order")
     st.dataframe(store_tbl, width='stretch')
+    st.download_button(
+        label="Download Filtered Store CSV",
+        data=store_tbl.to_csv(index=False).encode("utf-8"),
+        file_name="zippto_filtered_stores.csv",
+        mime="text/csv",
+    )
 
     st.subheader("Orders & Margin by Hour of Day (IST)")
     hr_tbl = fdf.groupby("hour").agg(orders=("order_id", "count"), margin_per_order=("cm_val", "mean")).reset_index()

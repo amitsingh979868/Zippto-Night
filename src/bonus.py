@@ -22,7 +22,10 @@ df["post_launch"] = df["ts"] >= LAUNCH
 df["week"] = ((df["ts"] - LAUNCH).dt.days // 7) + 1
 
 post = df[df["post_launch"]].copy()
-pre = df[~df["post_launch"]].copy()
+clean_all = pd.read_csv("data/clean/orders_clean.csv")
+clean_all["ts"] = pd.to_datetime(clean_all["order_ts_ist"])
+clean_all["is_night"] = clean_all["ts"].dt.hour < 4
+pre = clean_all[clean_all["ts"] < LAUNCH].copy()
 
 # ── BONUS 1: Do night users order more during the day? ─────────────────────────
 night_users = set(post[post["is_night"]]["customer_id"].unique())
