@@ -100,6 +100,8 @@ c4.metric("Margin / Order", f"₹{margin_per_order:.2f}", delta=" | ".join(delta
 c5.metric("Repeat Rate", f"{repeat_rate:.2f}%")
 c6.metric("On-Time %", f"{on_time_pct:.2f}%")
 
+st.info("**CFO Verdict:** Night orders lose **₹21.52/order** (−₹6.32L over 8 weeks). Free delivery lifted volume +14.85% overall, but faded to **−0.03% by Week 8** while burning an extra **₹19.20/user**. **Recommendation:** End the free-delivery promo and pause/consolidate Hyderabad (−₹52.14) and Gurugram (−₹50.65).")
+
 st.divider()
 
 # ── Tabs ───────────────────────────────────────────────────────────────────────
