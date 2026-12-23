@@ -50,8 +50,12 @@ sel_cities = st.sidebar.multiselect("City", cities, default=cities)
 bands = sorted(fdf["band"].dropna().unique())
 sel_bands = st.sidebar.multiselect("Hour Band", bands, default=bands)
 
-weeks = sorted(fdf["week"].dropna().unique())
-sel_weeks = st.sidebar.multiselect("Week", weeks, default=weeks)
+w_min, w_max = int(fdf["week"].min()), int(fdf["week"].max())
+if w_min < w_max:
+    sel_week_range = st.sidebar.slider("Week Range", w_min, w_max, (w_min, w_max))
+    sel_weeks = list(range(sel_week_range[0], sel_week_range[1] + 1))
+else:
+    sel_weeks = [w_min]
 
 groups = sorted(fdf["experiment_group"].dropna().unique())
 sel_groups = st.sidebar.multiselect("Experiment Group", groups, default=groups)
@@ -85,7 +89,14 @@ c1, c2, c3, c4, c5, c6 = st.columns(6)
 c1.metric("Orders", f"{total_orders:,}")
 c2.metric("GMV", f"₹{total_gmv/1e6:.2f}M")
 c3.metric("AOV", f"₹{aov:.2f}")
-c4.metric("Margin / Order", f"₹{margin_per_order:.2f}")
+night_cm = fdf.loc[fdf["band"] == "night", "cm_val"].mean()
+day_cm = fdf.loc[fdf["band"] == "day", "cm_val"].mean()
+delta_parts = []
+if pd.notna(night_cm):
+    delta_parts.append(f"Night: ₹{night_cm:.2f}")
+if pd.notna(day_cm):
+    delta_parts.append(f"Day: ₹{day_cm:.2f}")
+c4.metric("Margin / Order", f"₹{margin_per_order:.2f}", delta=" | ".join(delta_parts) if delta_parts else None, delta_color="off")
 c5.metric("Repeat Rate", f"{repeat_rate:.2f}%")
 c6.metric("On-Time %", f"{on_time_pct:.2f}%")
 
@@ -104,6 +115,7 @@ with tab1:
             labels={"cm_val": "Margin / Order (₹)", "city": "City", "band": "Hour Band"},
             text_auto=".2f"
         )
+        fig_cb.update_traces(textangle=0, textposition="outside")
         fig_cb.add_hline(y=0, line_dash="dash", line_color="gray")
         st.plotly_chart(fig_cb, width='stretch')
 
