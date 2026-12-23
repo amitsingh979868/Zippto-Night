@@ -123,18 +123,21 @@ with tab1:
 
     with col_b:
         st.subheader("Unit Economics Breakdown (Avg ₹ per Order)")
+        excl_store = st.checkbox("Exclude fixed night store cost (₹20.61L)", value=False)
         rev_col = "net_revenue" if "net_revenue" in fdf.columns else None
         rider_col = "rider_cost" if "rider_cost" in fdf.columns else None
         pack_col = "packaging" if "packaging" in fdf.columns else None
         store_col = "store_cost_alloc" if "store_cost_alloc" in fdf.columns else ("store_alloc" if "store_alloc" in fdf.columns else None)
 
         if all([rev_col, rider_col, pack_col, store_col]):
+            store_avg = 0.0 if excl_store else fdf[store_col].mean()
+            cm_avg = fdf[rev_col].mean() - fdf[rider_col].mean() - fdf[pack_col].mean() - store_avg
             wf = go.Figure(go.Waterfall(
                 orientation="v",
                 measure=["absolute", "relative", "relative", "relative", "total"],
                 x=["Net Revenue", "Rider Cost", "Packaging", "Night Store Cost", "Contribution Margin"],
-                y=[fdf[rev_col].mean(), -fdf[rider_col].mean(), -fdf[pack_col].mean(), -fdf[store_col].mean(), fdf["cm_val"].mean()],
-                text=[f"₹{fdf[rev_col].mean():.1f}", f"-₹{fdf[rider_col].mean():.1f}", f"-₹{fdf[pack_col].mean():.1f}", f"-₹{fdf[store_col].mean():.1f}", f"₹{fdf['cm_val'].mean():.1f}"],
+                y=[fdf[rev_col].mean(), -fdf[rider_col].mean(), -fdf[pack_col].mean(), -store_avg, cm_avg],
+                text=[f"₹{fdf[rev_col].mean():.1f}", f"-₹{fdf[rider_col].mean():.1f}", f"-₹{fdf[pack_col].mean():.1f}", f"-₹{store_avg:.1f}", f"₹{cm_avg:.1f}"],
                 textposition="outside"
             ))
             wf.update_layout(yaxis_title="₹ per Order")
