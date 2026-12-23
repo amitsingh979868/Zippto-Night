@@ -1,0 +1,162 @@
+import json
+import pandas as pd
+import plotly.express as px
+import plotly.graph_objects as go
+import streamlit as st
+
+st.set_page_config(page_title="Zippto Night Owl Dashboard", layout="wide")
+
+LAUNCH = pd.Timestamp("2026-09-28 00:00:00")
+
+@st.cache_data
+def load_data():
+    df = pd.read_csv("data/marts/orders_margin.csv")
+    exp = pd.read_csv("data/raw/experiment_assignment.csv")
+    grp_col = [c for c in exp.columns if "group" in c.lower() or "variant" in c.lower() or "arm" in c.lower()][0]
+    exp = exp[["customer_id", grp_col]].rename(columns={grp_col: "experiment_group"})
+    df = df.merge(exp, on="customer_id", how="left")
+    df["experiment_group"] = df["experiment_group"].fillna("unassigned")
+
+    df["ts"] = pd.to_datetime(df["order_ts_ist"])
+    df["hour"] = df["ts"].dt.hour
+    df["band"] = df["hour"].apply(lambda h: "night" if h < 4 else "day")
+    df["post_launch"] = df["ts"] >= LAUNCH
+    df["week"] = ((df["ts"] - LAUNCH).dt.days // 7) + 1
+    df["on_time"] = (df["delivered_minutes"] <= df["promised_minutes"]).astype(int)
+
+    # Detect margin column
+    cm_col = [c for c in ["cm", "contribution_margin", "cm_order", "margin"] if c in df.columns][0]
+    df["cm_val"] = df[cm_col]
+
+    # Load experiment artifacts if present
+    try:
+        exp_summary = pd.read_csv("data/marts/experiment_summary.csv")
+        exp_weekly = pd.read_csv("data/marts/experiment_weekly_lift.csv")
+    except Exception:
+        exp_summary, exp_weekly = None, None
+
+    return df, exp_summary, exp_weekly
+
+df, exp_summary, exp_weekly = load_data()
+
+# ── Sidebar Filters ────────────────────────────────────────────────────────────
+st.sidebar.header("Filters")
+scope = st.sidebar.radio("Time Scope", ["Since launch (8 weeks)", "All 16 weeks"], index=0)
+fdf = df[df["post_launch"]].copy() if scope.startswith("Since launch") else df.copy()
+
+cities = sorted(fdf["city"].dropna().unique())
+sel_cities = st.sidebar.multiselect("City", cities, default=cities)
+
+bands = sorted(fdf["band"].dropna().unique())
+sel_bands = st.sidebar.multiselect("Hour Band", bands, default=bands)
+
+weeks = sorted(fdf["week"].dropna().unique())
+sel_weeks = st.sidebar.multiselect("Week", weeks, default=weeks)
+
+groups = sorted(fdf["experiment_group"].dropna().unique())
+sel_groups = st.sidebar.multiselect("Experiment Group", groups, default=groups)
+
+fdf = fdf[
+    fdf["city"].isin(sel_cities)
+    & fdf["band"].isin(sel_bands)
+    & fdf["week"].isin(sel_weeks)
+    & fdf["experiment_group"].isin(sel_groups)
+]
+
+# ── Header ─────────────────────────────────────────────────────────────────────
+st.title("Zippto Night Owl: Unit Economics & Experiment Dashboard")
+st.caption("Midnight–4 AM IST launch analysis across Bengaluru, Mumbai, Gurugram, and Hyderabad.")
+
+if fdf.empty:
+    st.warning("No orders match the current filters. Adjust the sidebar selections.")
+    st.stop()
+
+# ── KPI Tiles ──────────────────────────────────────────────────────────────────
+total_orders = len(fdf)
+total_gmv = fdf["gmv"].sum()
+aov = fdf["gmv"].mean()
+margin_per_order = fdf["cm_val"].mean()
+on_time_pct = fdf["on_time"].mean() * 100
+
+cust_counts = fdf.groupby("customer_id").size()
+repeat_rate = (cust_counts >= 2).mean() * 100 if len(cust_counts) else 0.0
+
+c1, c2, c3, c4, c5, c6 = st.columns(6)
+c1.metric("Orders", f"{total_orders:,}")
+c2.metric("GMV", f"₹{total_gmv/1e6:.2f}M")
+c3.metric("AOV", f"₹{aov:.2f}")
+c4.metric("Margin / Order", f"₹{margin_per_order:.2f}")
+c5.metric("Repeat Rate", f"{repeat_rate:.2f}%")
+c6.metric("On-Time %", f"{on_time_pct:.2f}%")
+
+st.divider()
+
+# ── Tabs ───────────────────────────────────────────────────────────────────────
+tab1, tab2, tab3 = st.tabs(["Unit Economics", "Drill-down (City → Store → Hour)", "Experiment & Novelty"])
+
+with tab1:
+    col_a, col_b = st.columns(2)
+    with col_a:
+        st.subheader("Contribution Margin per Order by City & Band")
+        city_band = fdf.groupby(["city", "band"])["cm_val"].mean().reset_index()
+        fig_cb = px.bar(
+            city_band, x="city", y="cm_val", color="band", barmode="group",
+            labels={"cm_val": "Margin / Order (₹)", "city": "City", "band": "Hour Band"},
+            text_auto=".2f"
+        )
+        fig_cb.add_hline(y=0, line_dash="dash", line_color="gray")
+        st.plotly_chart(fig_cb, use_container_width=True)
+
+    with col_b:
+        st.subheader("Unit Economics Breakdown (Avg ₹ per Order)")
+        rev_col = "net_rev" if "net_rev" in fdf.columns else None
+        rider_col = "rider_cost" if "rider_cost" in fdf.columns else None
+        pack_col = "packaging_cost" if "packaging_cost" in fdf.columns else None
+        store_col = "store_cost_alloc" if "store_cost_alloc" in fdf.columns else ("store_alloc" if "store_alloc" in fdf.columns else None)
+
+        if all([rev_col, rider_col, pack_col, store_col]):
+            wf = go.Figure(go.Waterfall(
+                orientation="v",
+                measure=["absolute", "relative", "relative", "relative", "total"],
+                x=["Net Revenue", "Rider Cost", "Packaging", "Night Store Cost", "Contribution Margin"],
+                y=[fdf[rev_col].mean(), -fdf[rider_col].mean(), -fdf[pack_col].mean(), -fdf[store_col].mean(), fdf["cm_val"].mean()],
+                text=[f"₹{fdf[rev_col].mean():.1f}", f"-₹{fdf[rider_col].mean():.1f}", f"-₹{fdf[pack_col].mean():.1f}", f"-₹{fdf[store_col].mean():.1f}", f"₹{fdf['cm_val'].mean():.1f}"],
+                textposition="outside"
+            ))
+            wf.update_layout(yaxis_title="₹ per Order")
+            st.plotly_chart(wf, use_container_width=True)
+        else:
+            st.info("Cost component columns not found in orders_margin.csv; showing margin by hour.")
+            hr_m = fdf.groupby("hour")["cm_val"].mean().reset_index()
+            st.plotly_chart(px.bar(hr_m, x="hour", y="cm_val"), use_container_width=True)
+
+with tab2:
+    st.subheader("Store-Level Performance (Filtered)")
+    store_tbl = fdf.groupby(["city", "store_id"]).agg(
+        orders=("order_id", "count"),
+        gmv=("gmv", "sum"),
+        aov=("gmv", "mean"),
+        margin_per_order=("cm_val", "mean"),
+        on_time_pct=("on_time", lambda s: s.mean() * 100),
+    ).reset_index().sort_values("margin_per_order")
+    st.dataframe(store_tbl, use_container_width=True)
+
+    st.subheader("Orders & Margin by Hour of Day (IST)")
+    hr_tbl = fdf.groupby("hour").agg(orders=("order_id", "count"), margin_per_order=("cm_val", "mean")).reset_index()
+    col_h1, col_h2 = st.columns(2)
+    col_h1.plotly_chart(px.bar(hr_tbl, x="hour", y="orders", title="Orders by Hour"), use_container_width=True)
+    col_h2.plotly_chart(px.line(hr_tbl, x="hour", y="margin_per_order", markers=True, title="Margin / Order (₹) by Hour"), use_container_width=True)
+
+with tab3:
+    st.subheader("Free Delivery vs Control: Weekly Lift (Novelty Effect)")
+    if exp_weekly is not None:
+        fig_lift = px.line(
+            exp_weekly, x="week", y="lift_pct", markers=True,
+            labels={"week": "Week since Launch", "lift_pct": "Order Lift (%)"},
+            title="Free Delivery Order Lift fades from +36.6% (Week 1) to 0% (Week 8)"
+        )
+        fig_lift.add_hline(y=0, line_dash="dash", line_color="red")
+        st.plotly_chart(fig_lift, use_container_width=True)
+    if exp_summary is not None:
+        st.subheader("Experiment Summary (95% CIs)")
+        st.dataframe(exp_summary, use_container_width=True)
