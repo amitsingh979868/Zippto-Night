@@ -214,13 +214,13 @@ with p1:
 with p2:
     with st.popover("View GMV ↗", use_container_width=True):
         st.markdown("**Net GMV (₹) by City & Band**")
-        gmv_bd = fdf.groupby(["city", "band"], as_index=False)["net_gmv"].sum().rename(columns={"net_gmv": "GMV (₹)"})
+        gmv_bd = fdf.groupby(["city", "band"], as_index=False)["gmv"].sum().rename(columns={"gmv": "GMV (₹)"})
         st.dataframe(gmv_bd, hide_index=True, use_container_width=True, column_config={"GMV (₹)": st.column_config.NumberColumn(format="₹%.0f")})
 
 with p3:
     with st.popover("View AOV ↗", use_container_width=True):
         st.markdown("**AOV (₹) by City & Band**")
-        aov_bd = fdf.groupby(["city", "band"], as_index=False)["net_gmv"].mean().rename(columns={"net_gmv": "AOV (₹)"})
+        aov_bd = fdf.groupby(["city", "band"], as_index=False)["gmv"].mean().rename(columns={"gmv": "AOV (₹)"})
         st.dataframe(aov_bd, hide_index=True, use_container_width=True, column_config={"AOV (₹)": st.column_config.NumberColumn(format="₹%.2f")})
 
 with p4:
