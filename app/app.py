@@ -40,7 +40,64 @@ def load_data():
 df, exp_summary, exp_weekly = load_data()
 
 # ── Sidebar Filters ────────────────────────────────────────────────────────────
-st.sidebar.header("Filters")
+
+st.markdown("""
+<style>
+    /* Clean light-slate sidebar background & subtle border */
+    [data-testid="stSidebar"] {
+        background-color: #F8FAFC;
+        border-right: 1px solid #E2E8F0;
+    }
+    /* Modern slate-indigo pill tags instead of harsh bright red */
+    [data-testid="stSidebar"] span[data-baseweb="tag"] {
+        background-color: #1E293B !important;
+        color: #FFFFFF !important;
+        border-radius: 6px !important;
+        font-size: 12px !important;
+        font-weight: 500 !important;
+        padding: 2px 8px !important;
+    }
+    [data-testid="stSidebar"] span[data-baseweb="tag"] svg {
+        fill: #CBD5E1 !important;
+    }
+    /* Clean widget labels */
+    [data-testid="stSidebar"] label p {
+        font-size: 13px !important;
+        font-weight: 600 !important;
+        color: #334155 !important;
+    }
+    /* Tighter vertical padding in sidebar */
+    [data-testid="stSidebar"] .stElementContainer {
+        margin-bottom: 0.4rem;
+    }
+    /* Refined sidebar header */
+    .sidebar-brand {
+        padding: 6px 0 12px 0;
+        border-bottom: 1px solid #E2E8F0;
+        margin-bottom: 14px;
+    }
+    .sidebar-brand h3 {
+        margin: 0;
+        font-size: 18px;
+        color: #0F172A;
+        font-weight: 700;
+    }
+    .sidebar-brand p {
+        margin: 2px 0 0 0;
+        font-size: 12px;
+        color: #64748B;
+    }
+</style>
+""", unsafe_allow_html=True)
+
+st.sidebar.markdown("""
+<div class="sidebar-brand">
+    <h3>Zippto Night Owl</h3>
+    <p>12 AM – 4 AM Profitability Analysis</p>
+</div>
+""", unsafe_allow_html=True)
+
+st.sidebar.caption("FILTERS")
 scope = st.sidebar.radio("Time Scope", ["Since launch (8 weeks)", "All 16 weeks"], index=0)
 fdf = df[df["post_launch"]].copy() if scope.startswith("Since launch") else df.copy()
 
