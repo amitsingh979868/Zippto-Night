@@ -1,3 +1,45 @@
+
+st.markdown("""
+<style>
+    /* Hide Streamlit header anchor link icons */
+    h1 a, h2 a, h3 a { display: none !important; }
+    /* Tighten top title spacing */
+    .block-container { padding-top: 2rem; }
+    /* Card-style KPI tiles */
+    [data-testid="stMetric"] {
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 10px;
+        padding: 14px 16px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    [data-testid="stMetricLabel"] p {
+        font-size: 12px !important;
+        font-weight: 600 !important;
+        color: #64748B !important;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+    }
+    [data-testid="stMetricValue"] {
+        font-size: 26px !important;
+        font-weight: 700 !important;
+        color: #0F172A !important;
+    }
+    /* Prevent delta truncation on Margin / Order */
+    [data-testid="stMetricDelta"] {
+        font-size: 11px !important;
+        white-space: normal !important;
+        line-height: 1.25 !important;
+    }
+    /* Accent bar on CFO Verdict alert */
+    div[data-testid="stAlert"] {
+        border-left: 4px solid #2563EB !important;
+        border-radius: 8px !important;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+</style>
+""", unsafe_allow_html=True)
+
 import json
 import pandas as pd
 import plotly.express as px
@@ -125,7 +167,7 @@ fdf = fdf[
 ]
 
 # ── Header ─────────────────────────────────────────────────────────────────────
-st.title("Zippto Night Owl: Unit Economics & Experiment Dashboard")
+st.markdown("<h1 style='margin-bottom:0; font-size:2rem; color:#0F172A;'>Zippto Night Owl Dashboard</h1>", unsafe_allow_html=True)
 st.caption("Midnight–4 AM IST launch analysis across Bengaluru, Mumbai, Gurugram, and Hyderabad.")
 
 if fdf.empty:
@@ -150,9 +192,9 @@ night_cm = fdf.loc[fdf["band"] == "night", "cm_val"].mean()
 day_cm = fdf.loc[fdf["band"] == "day", "cm_val"].mean()
 delta_parts = []
 if pd.notna(night_cm):
-    delta_parts.append(f"Night: ₹{night_cm:.2f}")
+    delta_parts.append(f"N: ₹{night_cm:.1f}")
 if pd.notna(day_cm):
-    delta_parts.append(f"Day: ₹{day_cm:.2f}")
+    delta_parts.append(f"D: ₹{day_cm:.1f}")
 c4.metric("Margin / Order", f"₹{margin_per_order:.2f}", delta=" | ".join(delta_parts) if delta_parts else None, delta_color="off")
 c5.metric("Repeat Rate", f"{repeat_rate:.2f}%")
 c6.metric("On-Time %", f"{on_time_pct:.2f}%")
