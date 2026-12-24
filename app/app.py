@@ -282,29 +282,64 @@ c5.metric("Repeat Rate", f"{repeat_rate:.2f}%")
 c6.metric("On-Time %", f"{on_time_pct:.2f}%")
 
 
-# --- Full-width expandable KPI breakdown drawer (no clipped popovers) ---
-with st.expander("View detailed KPI breakdowns (City × Day/Night)", expanded=False):
-    bt1, bt2, bt3, bt4, bt5, bt6 = st.tabs(["Orders", "GMV", "AOV", "Margin / Order", "Users", "On-Time %"])
-    with bt1:
-        ord_bd = fdf.groupby(["city", "band"], as_index=False)["order_id"].count().rename(columns={"city": "City", "band": "Band", "order_id": "Orders"})
-        st.dataframe(ord_bd, hide_index=True, use_container_width=True, column_config={"Orders": st.column_config.NumberColumn(format="%d")})
-    with bt2:
-        gmv_bd = fdf.groupby(["city", "band"], as_index=False)["gmv"].sum().rename(columns={"city": "City", "band": "Band", "gmv": "GMV (₹)"})
-        st.dataframe(gmv_bd, hide_index=True, use_container_width=True, column_config={"GMV (₹)": st.column_config.NumberColumn(format="₹%.0f")})
-    with bt3:
-        aov_bd = fdf.groupby(["city", "band"], as_index=False)["gmv"].mean().rename(columns={"city": "City", "band": "Band", "gmv": "AOV (₹)"})
-        st.dataframe(aov_bd, hide_index=True, use_container_width=True, column_config={"AOV (₹)": st.column_config.NumberColumn(format="₹%.2f")})
-    with bt4:
-        cm_bd = fdf.groupby(["city", "band"], as_index=False)["cm_val"].mean().rename(columns={"city": "City", "band": "Band", "cm_val": "Margin / Order (₹)"})
-        st.dataframe(cm_bd, hide_index=True, use_container_width=True, column_config={"Margin / Order (₹)": st.column_config.NumberColumn(format="₹%.2f")})
-    with bt5:
-        rep_bd = fdf.groupby(["city", "band"], as_index=False)["customer_id"].nunique().rename(columns={"city": "City", "band": "Band", "customer_id": "Unique Customers"})
-        st.dataframe(rep_bd, hide_index=True, use_container_width=True, column_config={"Unique Customers": st.column_config.NumberColumn(format="%d")})
-    with bt6:
-        ot_bd = fdf.groupby(["city", "band"], as_index=False)["on_time"].mean()
-        ot_bd["On-Time %"] = ot_bd["on_time"] * 100
-        ot_bd = ot_bd.rename(columns={"city": "City", "band": "Band"})[["City", "Band", "On-Time %"]]
-        st.dataframe(ot_bd, hide_index=True, use_container_width=True, column_config={"On-Time %": st.column_config.ProgressColumn(format="%.1f%%", min_value=0, max_value=100)})
+
+# --- Handle New-Tab KPI Detail View via ?kpi=<name> ---
+kpi_param = st.query_params.get("kpi", None)
+if kpi_param in {"orders", "gmv", "aov", "margin", "repeat", "ontime"}:
+    titles = {
+        "orders": "Orders — Detailed Breakdown",
+        "gmv": "Net GMV (₹) — Detailed Breakdown",
+        "aov": "Average Order Value (₹) — Detailed Breakdown",
+        "margin": "Contribution Margin / Order (₹) — Detailed Breakdown",
+        "repeat": "Repeat Rate & Customers — Detailed Breakdown",
+        "ontime": "On-Time Delivery % — Detailed Breakdown",
+    }
+    st.markdown(f"<a href='/' target='_self' style='text-decoration:none;font-weight:600;color:#2563EB;'>← Back to Main Dashboard</a>", unsafe_allow_html=True)
+    st.title(titles[kpi_param])
+    st.caption(f"Filtered view across {len(fdf):,} orders based on your sidebar selections.")
+
+    if kpi_param == "orders":
+        bd = fdf.groupby(["city", "band"], as_index=False)["order_id"].count().rename(columns={"city": "City", "band": "Band", "order_id": "Orders"})
+        st.dataframe(bd, hide_index=True, use_container_width=True, column_config={"Orders": st.column_config.NumberColumn(format="%d")})
+        st.plotly_chart(px.bar(bd, x="City", y="Orders", color="Band", barmode="group", text_auto=True), use_container_width=True)
+    elif kpi_param == "gmv":
+        bd = fdf.groupby(["city", "band"], as_index=False)["gmv"].sum().rename(columns={"city": "City", "band": "Band", "gmv": "GMV (₹)"})
+        st.dataframe(bd, hide_index=True, use_container_width=True, column_config={"GMV (₹)": st.column_config.NumberColumn(format="₹%.0f")})
+        st.plotly_chart(px.bar(bd, x="City", y="GMV (₹)", color="Band", barmode="group", text_auto=".2s"), use_container_width=True)
+    elif kpi_param == "aov":
+        bd = fdf.groupby(["city", "band"], as_index=False)["gmv"].mean().rename(columns={"city": "City", "band": "Band", "gmv": "AOV (₹)"})
+        st.dataframe(bd, hide_index=True, use_container_width=True, column_config={"AOV (₹)": st.column_config.NumberColumn(format="₹%.2f")})
+        st.plotly_chart(px.bar(bd, x="City", y="AOV (₹)", color="Band", barmode="group", text_auto=".2f"), use_container_width=True)
+    elif kpi_param == "margin":
+        bd = fdf.groupby(["city", "band"], as_index=False)["cm_val"].mean().rename(columns={"city": "City", "band": "Band", "cm_val": "Margin / Order (₹)"})
+        st.dataframe(bd, hide_index=True, use_container_width=True, column_config={"Margin / Order (₹)": st.column_config.NumberColumn(format="₹%.2f")})
+        st.plotly_chart(px.bar(bd, x="City", y="Margin / Order (₹)", color="Band", barmode="group", text_auto=".2f"), use_container_width=True)
+    elif kpi_param == "repeat":
+        bd = fdf.groupby(["city", "band"], as_index=False)["customer_id"].nunique().rename(columns={"city": "City", "band": "Band", "customer_id": "Unique Customers"})
+        st.dataframe(bd, hide_index=True, use_container_width=True, column_config={"Unique Customers": st.column_config.NumberColumn(format="%d")})
+        st.plotly_chart(px.bar(bd, x="City", y="Unique Customers", color="Band", barmode="group", text_auto=True), use_container_width=True)
+    elif kpi_param == "ontime":
+        bd = fdf.groupby(["city", "band"], as_index=False)["on_time"].mean()
+        bd["On-Time %"] = bd["on_time"] * 100
+        bd = bd.rename(columns={"city": "City", "band": "Band"})[["City", "Band", "On-Time %"]]
+        st.dataframe(bd, hide_index=True, use_container_width=True, column_config={"On-Time %": st.column_config.ProgressColumn(format="%.1f%%", min_value=0, max_value=100)})
+        st.plotly_chart(px.bar(bd, x="City", y="On-Time %", color="Band", barmode="group", text_auto=".1f"), use_container_width=True)
+
+    st.subheader("Full Underlying Data Preview (first 1,000 rows)")
+    st.dataframe(fdf.head(1000), use_container_width=True)
+    st.download_button("Download Full Filtered CSV", fdf.to_csv(index=False).encode("utf-8"), file_name=f"zippto_{kpi_param}_data.csv", mime="text/csv")
+    st.stop()
+
+
+# --- Clickable "Open full data in new tab ↗" links aligned under each KPI card ---
+l1, l2, l3, l4, l5, l6 = st.columns(6)
+link_style = "display:block;text-align:center;font-size:12px;font-weight:600;color:#2563EB;text-decoration:none;padding:4px 0;margin-top:-8px;margin-bottom:8px;border-radius:6px;background:#EFF6FF;border:1px solid #BFDBFE;"
+with l1: st.markdown(f"<a href='?kpi=orders' target='_blank' style='{link_style}'>Open data ↗</a>", unsafe_allow_html=True)
+with l2: st.markdown(f"<a href='?kpi=gmv' target='_blank' style='{link_style}'>Open data ↗</a>", unsafe_allow_html=True)
+with l3: st.markdown(f"<a href='?kpi=aov' target='_blank' style='{link_style}'>Open data ↗</a>", unsafe_allow_html=True)
+with l4: st.markdown(f"<a href='?kpi=margin' target='_blank' style='{link_style}'>Open data ↗</a>", unsafe_allow_html=True)
+with l5: st.markdown(f"<a href='?kpi=repeat' target='_blank' style='{link_style}'>Open data ↗</a>", unsafe_allow_html=True)
+with l6: st.markdown(f"<a href='?kpi=ontime' target='_blank' style='{link_style}'>Open data ↗</a>", unsafe_allow_html=True)
 
 st.info("**CFO Verdict:** Night orders lose **₹21.52/order** (−₹6.32L over 8 weeks). Free delivery lifted volume +14.85% overall, but faded to **−0.03% by Week 8** while burning an extra **₹19.20/user**. **Recommendation:** End the free-delivery promo and pause/consolidate Hyderabad (−₹52.14) and Gurugram (−₹50.65).")
 
