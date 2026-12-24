@@ -117,7 +117,16 @@ with tab1:
             labels={"cm_val": "Margin / Order (₹)", "city": "City", "band": "Hour Band"},
             text_auto=".2f"
         )
-        fig_cb.update_traces(textangle=0, textposition="outside")
+        fig_cb.update_traces(textangle=0, textposition="outside", texttemplate="₹%{y:.2f}")
+        fig_cb.update_layout(
+            colorway=["#10B981", "#EF4444"],
+            plot_bgcolor="rgba(0,0,0,0)",
+            paper_bgcolor="rgba(0,0,0,0)",
+            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1, title=None),
+            yaxis=dict(showgrid=True, gridcolor="#E5E7EB", zeroline=True, zerolinecolor="#6B7280"),
+            xaxis=dict(title=None),
+            margin=dict(t=40, b=20, l=20, r=20),
+        )
         fig_cb.add_hline(y=0, line_dash="dash", line_color="gray")
         st.plotly_chart(fig_cb, width='stretch')
 
@@ -138,8 +147,19 @@ with tab1:
                 x=["Net Revenue", "Rider Cost", "Packaging", "Night Store Cost", "Contribution Margin"],
                 y=[fdf[rev_col].mean(), -fdf[rider_col].mean(), -fdf[pack_col].mean(), -store_avg, cm_avg],
                 text=[f"₹{fdf[rev_col].mean():.1f}", f"-₹{fdf[rider_col].mean():.1f}", f"-₹{fdf[pack_col].mean():.1f}", f"-₹{store_avg:.1f}", f"₹{cm_avg:.1f}"],
-                textposition="outside"
+                textposition="outside",
+                increasing=dict(marker=dict(color="#10B981")),
+                decreasing=dict(marker=dict(color="#EF4444")),
+                totals=dict(marker=dict(color="#2563EB")),
+                connector=dict(line=dict(color="#9CA3AF", width=1, dash="dot")),
             ))
+            wf.update_layout(
+                plot_bgcolor="rgba(0,0,0,0)",
+                paper_bgcolor="rgba(0,0,0,0)",
+                xaxis=dict(tickangle=0),
+                yaxis=dict(showgrid=True, gridcolor="#E5E7EB"),
+                margin=dict(t=30, b=30, l=20, r=20),
+            )
             wf.update_layout(yaxis_title="₹ per Order")
             st.plotly_chart(wf, width='stretch')
         else:
@@ -156,7 +176,20 @@ with tab2:
         margin_per_order=("cm_val", "mean"),
         on_time_pct=("on_time", lambda s: s.mean() * 100),
     ).reset_index().sort_values("margin_per_order")
-    st.dataframe(store_tbl, width='stretch')
+    st.dataframe(
+        store_tbl,
+        width='stretch',
+        hide_index=True,
+        column_config={
+            "city": st.column_config.TextColumn("City"),
+            "store_id": st.column_config.TextColumn("Store ID"),
+            "orders": st.column_config.NumberColumn("Orders", format="%d"),
+            "gmv": st.column_config.NumberColumn("GMV", format="₹%.0f"),
+            "aov": st.column_config.NumberColumn("AOV", format="₹%.2f"),
+            "margin_per_order": st.column_config.NumberColumn("Margin / Order", format="₹%.2f"),
+            "on_time_pct": st.column_config.ProgressColumn("On-Time %", format="%.1f%%", min_value=0, max_value=100),
+        },
+    )
     st.download_button(
         label="Download Filtered Store CSV",
         data=store_tbl.to_csv(index=False).encode("utf-8"),
