@@ -69,7 +69,7 @@ def load_data():
     df["on_time"] = (df["delivered_minutes"] <= df["promised_minutes"]).astype(int)
 
     # Detect margin column
-    cm_col = [c for c in ["cm", "contribution_margin", "cm_order", "margin"] if c in df.columns][0]
+    cm_col = [c for c in ["cm", "cm_val", "cm_order", "margin"] if c in df.columns][0]
     df["cm_val"] = df[cm_col]
 
     # Load experiment artifacts if present
@@ -208,26 +208,26 @@ p1, p2, p3, p4, p5, p6 = st.columns(6)
 with p1:
     with st.popover("View Orders ↗", use_container_width=True):
         st.markdown("**Orders by City & Band**")
-        ord_bd = f_ord.groupby(["city", "hour_band"], as_index=False)["order_id"].count().rename(columns={"order_id": "Orders"})
+        ord_bd = fdf.groupby(["city", "band"], as_index=False)["order_id"].count().rename(columns={"order_id": "Orders"})
         st.dataframe(ord_bd, hide_index=True, use_container_width=True)
 
 with p2:
     with st.popover("View GMV ↗", use_container_width=True):
         st.markdown("**Net GMV (₹) by City & Band**")
-        gmv_bd = f_ord.groupby(["city", "hour_band"], as_index=False)["net_gmv"].sum().rename(columns={"net_gmv": "GMV (₹)"})
+        gmv_bd = fdf.groupby(["city", "band"], as_index=False)["net_gmv"].sum().rename(columns={"net_gmv": "GMV (₹)"})
         st.dataframe(gmv_bd, hide_index=True, use_container_width=True, column_config={"GMV (₹)": st.column_config.NumberColumn(format="₹%.0f")})
 
 with p3:
     with st.popover("View AOV ↗", use_container_width=True):
         st.markdown("**AOV (₹) by City & Band**")
-        aov_bd = f_ord.groupby(["city", "hour_band"], as_index=False)["net_gmv"].mean().rename(columns={"net_gmv": "AOV (₹)"})
+        aov_bd = fdf.groupby(["city", "band"], as_index=False)["net_gmv"].mean().rename(columns={"net_gmv": "AOV (₹)"})
         st.dataframe(aov_bd, hide_index=True, use_container_width=True, column_config={"AOV (₹)": st.column_config.NumberColumn(format="₹%.2f")})
 
 with p4:
     with st.popover("View Margin ↗", use_container_width=True):
         st.markdown("**Margin / Order (₹) Breakdown**")
-        if "contribution_margin" in f_ord.columns:
-            cm_bd = f_ord.groupby(["city", "hour_band"], as_index=False)["contribution_margin"].mean().rename(columns={"contribution_margin": "Margin (₹)"})
+        if "cm_val" in fdf.columns:
+            cm_bd = fdf.groupby(["city", "band"], as_index=False)["cm_val"].mean().rename(columns={"cm_val": "Margin (₹)"})
             st.dataframe(cm_bd, hide_index=True, use_container_width=True, column_config={"Margin (₹)": st.column_config.NumberColumn(format="₹%.2f")})
         else:
             st.caption("See Tab 1 Waterfall for full margin breakdown.")
@@ -235,16 +235,16 @@ with p4:
 with p5:
     with st.popover("View Repeat ↗", use_container_width=True):
         st.markdown("**Repeat Orders Share**")
-        rep_bd = f_ord.groupby(["city", "hour_band"], as_index=False)["user_id"].nunique().rename(columns={"user_id": "Unique Users"})
+        rep_bd = fdf.groupby(["city", "band"], as_index=False)["customer_id"].nunique().rename(columns={"customer_id": "Unique Users"})
         st.dataframe(rep_bd, hide_index=True, use_container_width=True)
 
 with p6:
     with st.popover("View On-Time ↗", use_container_width=True):
         st.markdown("**On-Time % by City & Band**")
-        if "on_time" in f_ord.columns:
-            ot_bd = f_ord.groupby(["city", "hour_band"], as_index=False)["on_time"].mean()
+        if "on_time" in fdf.columns:
+            ot_bd = fdf.groupby(["city", "band"], as_index=False)["on_time"].mean()
             ot_bd["On-Time %"] = ot_bd["on_time"] * 100
-            st.dataframe(ot_bd[["city", "hour_band", "On-Time %"]], hide_index=True, use_container_width=True, column_config={"On-Time %": st.column_config.ProgressColumn(format="%.1f%%", min_value=0, max_value=100)})
+            st.dataframe(ot_bd[["city", "band", "On-Time %"]], hide_index=True, use_container_width=True, column_config={"On-Time %": st.column_config.ProgressColumn(format="%.1f%%", min_value=0, max_value=100)})
         else:
             st.caption("See Tab 2 Store table for On-Time %.")
 
