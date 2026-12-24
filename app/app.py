@@ -9,6 +9,37 @@ import streamlit as st
 st.set_page_config(page_title="Zippto Night Owl Dashboard", layout="wide")
 
 
+def kpi_card(label, value, href, accent, bg_top, delta_text=None):
+    delta_html = (
+        f'<div style="margin-top:8px;display:inline-block;padding:3px 8px;border-radius:999px;'
+        f'background:#F1F5F9;color:#475569;font-size:11px;font-weight:600;white-space:nowrap;">{delta_text}</div>'
+        if delta_text else ''
+    )
+    return (
+        f'<a href="{href}" target="_blank" style="text-decoration:none;display:block;color:inherit;">'
+        f'<div class="clickable-kpi" style="border-top:4px solid {accent};'
+        f'background:linear-gradient(180deg,{bg_top} 0%,#FFFFFF 65%);'
+        f'border-left:1px solid #E2E8F0;border-right:1px solid #E2E8F0;border-bottom:1px solid #E2E8F0;'
+        f'border-radius:10px;padding:14px 16px;min-height:112px;'
+        f'box-shadow:0 1px 2px rgba(15,23,42,0.04);transition:all 0.2s ease;cursor:pointer;">'
+        f'<div style="font-size:11px;font-weight:600;color:#64748B;text-transform:uppercase;letter-spacing:0.03em;">{label}</div>'
+        f'<div style="font-size:25px;font-weight:700;color:#0F172A;margin-top:4px;line-height:1.15;">{value}</div>'
+        f'{delta_html}'
+        f'</div></a>'
+    )
+
+
+st.markdown("""
+<style>
+    .clickable-kpi:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 18px rgba(37, 99, 235, 0.14) !important;
+    }
+</style>
+""", unsafe_allow_html=True)
+
+
+
 st.markdown("""
 <style>
     /* Soft gradient page background */
@@ -267,9 +298,9 @@ cust_counts = fdf.groupby("customer_id").size()
 repeat_rate = (cust_counts >= 2).mean() * 100 if len(cust_counts) else 0.0
 
 c1, c2, c3, c4, c5, c6 = st.columns(6)
-c1.metric("Orders", f"{total_orders:,}")
-c2.metric("GMV", f"₹{total_gmv/1e6:.2f}M")
-c3.metric("AOV", f"₹{aov:.2f}")
+c1.markdown(kpi_card("Orders", f"{total_orders:,}", "?kpi=orders", "#2563EB", "#EFF6FF"), unsafe_allow_html=True)
+c2.markdown(kpi_card("GMV", f"₹{total_gmv/1e6:.2f}M", "?kpi=gmv", "#7C3AED", "#F5F3FF"), unsafe_allow_html=True)
+c3.markdown(kpi_card("AOV", f"₹{aov:.2f}", "?kpi=aov", "#0891B2", "#ECFEFF"), unsafe_allow_html=True)
 night_cm = fdf.loc[fdf["band"] == "night", "cm_val"].mean()
 day_cm = fdf.loc[fdf["band"] == "day", "cm_val"].mean()
 delta_parts = []
@@ -277,9 +308,9 @@ if pd.notna(night_cm):
     delta_parts.append(f"N: ₹{night_cm:.1f}")
 if pd.notna(day_cm):
     delta_parts.append(f"D: ₹{day_cm:.1f}")
-c4.metric("Margin / Order", f"₹{margin_per_order:.2f}", delta=" | ".join(delta_parts) if delta_parts else None, delta_color="off")
-c5.metric("Repeat Rate", f"{repeat_rate:.2f}%")
-c6.metric("On-Time %", f"{on_time_pct:.2f}%")
+c4.markdown(kpi_card("Margin / Order", f"₹{margin_per_order:.2f}", "?kpi=margin", "#EF4444", "#FEF2F2", delta_text=" | ".join(delta_parts) if delta_parts else None), unsafe_allow_html=True)
+c5.markdown(kpi_card("Repeat Rate", f"{repeat_rate:.2f}%", "?kpi=repeat", "#10B981", "#ECFDF5"), unsafe_allow_html=True)
+c6.markdown(kpi_card("On-Time %", f"{on_time_pct:.2f}%", "?kpi=ontime", "#F59E0B", "#FFFBEB"), unsafe_allow_html=True)
 
 
 
@@ -330,16 +361,6 @@ if kpi_param in {"orders", "gmv", "aov", "margin", "repeat", "ontime"}:
     st.download_button("Download Full Filtered CSV", fdf.to_csv(index=False).encode("utf-8"), file_name=f"zippto_{kpi_param}_data.csv", mime="text/csv")
     st.stop()
 
-
-# --- Clickable "Open full data in new tab ↗" links aligned under each KPI card ---
-l1, l2, l3, l4, l5, l6 = st.columns(6)
-link_style = "display:block;text-align:center;font-size:12px;font-weight:600;color:#2563EB;text-decoration:none;padding:4px 0;margin-top:-8px;margin-bottom:8px;border-radius:6px;background:#EFF6FF;border:1px solid #BFDBFE;"
-with l1: st.markdown(f"<a href='?kpi=orders' target='_blank' style='{link_style}'>Open data ↗</a>", unsafe_allow_html=True)
-with l2: st.markdown(f"<a href='?kpi=gmv' target='_blank' style='{link_style}'>Open data ↗</a>", unsafe_allow_html=True)
-with l3: st.markdown(f"<a href='?kpi=aov' target='_blank' style='{link_style}'>Open data ↗</a>", unsafe_allow_html=True)
-with l4: st.markdown(f"<a href='?kpi=margin' target='_blank' style='{link_style}'>Open data ↗</a>", unsafe_allow_html=True)
-with l5: st.markdown(f"<a href='?kpi=repeat' target='_blank' style='{link_style}'>Open data ↗</a>", unsafe_allow_html=True)
-with l6: st.markdown(f"<a href='?kpi=ontime' target='_blank' style='{link_style}'>Open data ↗</a>", unsafe_allow_html=True)
 
 st.info("**CFO Verdict:** Night orders lose **₹21.52/order** (−₹6.32L over 8 weeks). Free delivery lifted volume +14.85% overall, but faded to **−0.03% by Week 8** while burning an extra **₹19.20/user**. **Recommendation:** End the free-delivery promo and pause/consolidate Hyderabad (−₹52.14) and Gurugram (−₹50.65).")
 
