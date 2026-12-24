@@ -215,14 +215,42 @@ with tab3:
         st.plotly_chart(fig_lift, width='stretch')
     if exp_summary is not None:
         st.subheader("Experiment Summary (95% CIs)")
-        st.dataframe(exp_summary, width='stretch')
+        exp_disp = exp_summary.copy()
+        if "p_val" in exp_disp.columns:
+            exp_disp["p_val"] = exp_disp["p_val"].apply(lambda x: "< 0.001" if x < 0.001 else f"{x:.4f}")
+        st.dataframe(
+            exp_disp,
+            width='stretch',
+            hide_index=True,
+            column_config={
+                "metric": st.column_config.TextColumn("Metric"),
+                "treat": st.column_config.NumberColumn("Free Delivery", format="%.4f"),
+                "ctrl": st.column_config.NumberColumn("Control", format="%.4f"),
+                "diff": st.column_config.NumberColumn("Diff", format="%.4f"),
+                "lift_pct": st.column_config.NumberColumn("Lift %", format="%.2f%%"),
+                "ci_low": st.column_config.NumberColumn("CI Low", format="%.4f"),
+                "ci_high": st.column_config.NumberColumn("CI High", format="%.4f"),
+                "p_val": st.column_config.TextColumn("p-value"),
+            },
+        )
 
 
 with tab4:
     st.subheader("Bonus 1: Do Night Users Order More During the Day?")
     try:
         sp = pd.read_csv("data/marts/bonus_day_spillover.csv")
-        st.dataframe(sp, width='stretch')
+        st.dataframe(
+            sp,
+            width='stretch',
+            hide_index=True,
+            column_config={
+                "segment": st.column_config.TextColumn("Segment"),
+                "users": st.column_config.NumberColumn("Users", format="%d"),
+                "pre_day_orders_per_user": st.column_config.NumberColumn("Pre-Launch Day/User", format="%.2f"),
+                "post_day_orders_per_user": st.column_config.NumberColumn("Post-Launch Day/User", format="%.2f"),
+                "change_vs_pre": st.column_config.NumberColumn("Change", format="%+.2f"),
+            },
+        )
         fig_sp = px.bar(
             sp.melt(id_vars="segment", value_vars=["pre_day_orders_per_user", "post_day_orders_per_user"]),
             x="segment", y="value", color="variable", barmode="group",
@@ -242,6 +270,14 @@ with tab4:
         )
         st.plotly_chart(fig_fc, width='stretch')
         fc_tot = fc[fc["type"] == "Forecast"].groupby("city")["orders"].sum().reset_index()
-        st.dataframe(fc_tot, width='stretch')
+        st.dataframe(
+            fc_tot,
+            width='stretch',
+            hide_index=True,
+            column_config={
+                "city": st.column_config.TextColumn("City"),
+                "forecast_orders": st.column_config.NumberColumn("Projected Orders (Wk 9-12)", format="%d"),
+            },
+        )
     except Exception:
         st.info("Run `python src/bonus.py` to generate Bonus 2 data.")
