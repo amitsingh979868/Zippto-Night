@@ -8,6 +8,25 @@ import streamlit as st
 
 st.set_page_config(page_title="Zippto Night Owl Dashboard", layout="wide")
 
+
+def style_plotly(fig, legend_top=True, show_xgrid=False):
+    layout_kwargs = dict(
+        font=dict(family="Inter, sans-serif", color="#0F172A", size=12),
+        plot_bgcolor="rgba(0,0,0,0)",
+        paper_bgcolor="rgba(0,0,0,0)",
+        yaxis=dict(showgrid=True, gridcolor="#E5E7EB", zeroline=True, zerolinecolor="#94A3B8"),
+        xaxis=dict(showgrid=show_xgrid, gridcolor="#E5E7EB"),
+        margin=dict(t=48, b=28, l=24, r=24),
+        hovermode="x unified",
+    )
+    if legend_top:
+        layout_kwargs["legend"] = dict(
+            orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1, title=None
+        )
+    fig.update_layout(**layout_kwargs)
+    return fig
+
+
 st.markdown("""
 <style>
     /* Hide Streamlit header anchor link icons */
@@ -229,6 +248,7 @@ with tab1:
             margin=dict(t=40, b=20, l=20, r=20),
         )
         fig_cb.add_hline(y=0, line_dash="dash", line_color="gray")
+        style_plotly(fig_cb)
         st.plotly_chart(fig_cb, width='stretch')
 
     with col_b:
@@ -262,7 +282,8 @@ with tab1:
                 margin=dict(t=30, b=30, l=20, r=20),
             )
             wf.update_layout(yaxis_title="₹ per Order")
-            st.plotly_chart(wf, width='stretch')
+            style_plotly(wf)
+        st.plotly_chart(wf, width='stretch')
         else:
             st.info("Cost component columns not found in orders_margin.csv; showing margin by hour.")
             hr_m = fdf.groupby("hour")["cm_val"].mean().reset_index()
@@ -358,6 +379,8 @@ with tab4:
             labels={"value": "Day Orders / User", "variable": "Period", "segment": "Segment"},
             text_auto=".2f"
         )
+        fig_sp.for_each_trace(lambda t: t.update(name="Pre-Launch" if "pre_" in t.name else ("Post-Launch" if "post_" in t.name else t.name)))
+        style_plotly(fig_sp)
         st.plotly_chart(fig_sp, width='stretch')
     except Exception:
         st.info("Run `python src/bonus.py` to generate Bonus 1 data.")
@@ -369,6 +392,7 @@ with tab4:
             fc, x="week", y="orders", color="city", line_dash="type", markers=True,
             labels={"week": "Week since Launch", "orders": "Night Orders", "city": "City", "type": "Actual / Forecast"}
         )
+        style_plotly(fig_fc)
         st.plotly_chart(fig_fc, width='stretch')
         fc_tot = fc[fc["type"] == "Forecast"].groupby("city")["orders"].sum().reset_index()
         st.dataframe(
