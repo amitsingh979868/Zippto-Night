@@ -1,4 +1,13 @@
 
+
+import json
+import pandas as pd
+import plotly.express as px
+import plotly.graph_objects as go
+import streamlit as st
+
+st.set_page_config(page_title="Zippto Night Owl Dashboard", layout="wide")
+
 st.markdown("""
 <style>
     /* Hide Streamlit header anchor link icons */
@@ -40,13 +49,6 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-import json
-import pandas as pd
-import plotly.express as px
-import plotly.graph_objects as go
-import streamlit as st
-
-st.set_page_config(page_title="Zippto Night Owl Dashboard", layout="wide")
 
 LAUNCH = pd.Timestamp("2026-09-28 00:00:00")
 
