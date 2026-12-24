@@ -8,6 +8,86 @@ import streamlit as st
 
 st.set_page_config(page_title="Zippto Night Owl Dashboard", layout="wide")
 
+
+st.markdown("""
+<style>
+    /* Soft gradient page background */
+    .stApp {
+        background: linear-gradient(135deg, #F8FAFC 0%, #EEF2FF 50%, #F0FDF4 100%);
+    }
+    /* Tinted sidebar with indigo top accent bar */
+    [data-testid="stSidebar"] {
+        background: linear-gradient(180deg, #EEF2FF 0%, #F8FAFC 40%, #F0F9FF 100%) !important;
+        border-right: 1px solid #CBD5E1;
+        border-top: 4px solid #2563EB;
+    }
+    /* Colorful gradient title text */
+    h1 {
+        background: linear-gradient(90deg, #1E3A8A, #2563EB, #0D9488);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        font-weight: 800 !important;
+    }
+    /* Distinct top accent stripes on all 6 KPI cards */
+    div[data-testid="stHorizontalBlock"] > div:nth-child(1) [data-testid="stMetric"] {
+        border-top: 4px solid #2563EB !important;
+        background: linear-gradient(180deg, #EFF6FF 0%, #FFFFFF 65%);
+    }
+    div[data-testid="stHorizontalBlock"] > div:nth-child(2) [data-testid="stMetric"] {
+        border-top: 4px solid #7C3AED !important;
+        background: linear-gradient(180deg, #F5F3FF 0%, #FFFFFF 65%);
+    }
+    div[data-testid="stHorizontalBlock"] > div:nth-child(3) [data-testid="stMetric"] {
+        border-top: 4px solid #0891B2 !important;
+        background: linear-gradient(180deg, #ECFEFF 0%, #FFFFFF 65%);
+    }
+    div[data-testid="stHorizontalBlock"] > div:nth-child(4) [data-testid="stMetric"] {
+        border-top: 4px solid #EF4444 !important;
+        background: linear-gradient(180deg, #FEF2F2 0%, #FFFFFF 65%);
+    }
+    div[data-testid="stHorizontalBlock"] > div:nth-child(5) [data-testid="stMetric"] {
+        border-top: 4px solid #10B981 !important;
+        background: linear-gradient(180deg, #ECFDF5 0%, #FFFFFF 65%);
+    }
+    div[data-testid="stHorizontalBlock"] > div:nth-child(6) [data-testid="stMetric"] {
+        border-top: 4px solid #F59E0B !important;
+        background: linear-gradient(180deg, #FFFBEB 0%, #FFFFFF 65%);
+    }
+    /* Vibrant hover effect on KPI cards & View Data buttons */
+    [data-testid="stMetric"]:hover {
+        transform: translateY(-2px);
+        transition: all 0.2s ease;
+        box-shadow: 0 6px 16px rgba(37, 99, 235, 0.12) !important;
+    }
+    button[data-testid="stPopoverButton"] {
+        background: #FFFFFF !important;
+        border: 1px solid #BFDBFE !important;
+        color: #1D4ED8 !important;
+        border-radius: 8px !important;
+        font-weight: 600 !important;
+        font-size: 12px !important;
+    }
+    button[data-testid="stPopoverButton"]:hover {
+        background: #2563EB !important;
+        color: #FFFFFF !important;
+    }
+    /* Soft colorful active tab pill */
+    button[data-baseweb="tab"][aria-selected="true"] {
+        background: #DBEAFE !important;
+        color: #1E40AF !important;
+        border-radius: 8px 8px 0 0 !important;
+        padding: 6px 14px !important;
+        font-weight: 700 !important;
+    }
+    /* Richer CFO Verdict banner */
+    div[data-testid="stAlert"] {
+        background: linear-gradient(90deg, #EFF6FF 0%, #F0FDF4 100%) !important;
+        border-left: 5px solid #2563EB !important;
+    }
+</style>
+""", unsafe_allow_html=True)
+
+
 st.markdown("""
 <style>
     /* Hide Streamlit header anchor link icons */
