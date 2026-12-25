@@ -9,6 +9,131 @@ import streamlit as st
 st.set_page_config(page_title="Zippto Night Owl Dashboard", layout="wide")
 
 
+st.markdown("""
+<style>
+    /* Midnight-Navy Executive Sidebar */
+    [data-testid="stSidebar"] {
+        background: linear-gradient(180deg, #0F172A 0%, #1E293B 100%) !important;
+        border-right: 1px solid #334155 !important;
+        border-top: none !important;
+    }
+    [data-testid="stSidebar"] * {
+        color: #E2E8F0 !important;
+    }
+    [data-testid="stSidebar"] h1, [data-testid="stSidebar"] h2, [data-testid="stSidebar"] h3 {
+        color: #FFFFFF !important;
+    }
+    [data-testid="stSidebar"] .stSelectbox div[data-baseweb="select"],
+    [data-testid="stSidebar"] .stMultiSelect div[data-baseweb="select"] {
+        background-color: #1E293B !important;
+        border-color: #475569 !important;
+        color: #FFFFFF !important;
+    }
+    [data-testid="stSidebar"] span[data-baseweb="tag"] {
+        background-color: #2563EB !important;
+        color: #FFFFFF !important;
+        border-radius: 6px !important;
+    }
+
+    /* Executive Experiment Summary Card */
+    .exp-card {
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 14px;
+        padding: 20px 24px;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+        margin-top: 10px;
+        margin-bottom: 18px;
+    }
+    .exp-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 12px;
+    }
+    .exp-title {
+        font-size: 20px;
+        font-weight: 700;
+        color: #0F172A;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .exp-badge {
+        font-size: 11px;
+        font-weight: 700;
+        background: #EFF6FF;
+        color: #2563EB;
+        border: 1px solid #BFDBFE;
+        padding: 3px 9px;
+        border-radius: 999px;
+        letter-spacing: 0.03em;
+    }
+    .kpi-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 16px;
+    }
+    .pill {
+        font-size: 12px;
+        font-weight: 600;
+        padding: 5px 12px;
+        border-radius: 8px;
+        border: 1px solid transparent;
+    }
+    .pill-neutral { background: #F8FAFC; color: #334155; border-color: #E2E8F0; }
+    .pill-green   { background: #ECFDF5; color: #047857; border-color: #A7F3D0; }
+    .pill-red     { background: #FEF2F2; color: #B91C1C; border-color: #FECACA; }
+
+    /* Styled Experiment Table */
+    .exp-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+        font-family: Inter, -apple-system, sans-serif;
+    }
+    .exp-table thead th {
+        text-align: left;
+        padding: 10px 10px;
+        background: #F8FAFC;
+        color: #475569;
+        font-weight: 600;
+        border-bottom: 1px solid #E2E8F0;
+        white-space: nowrap;
+    }
+    .exp-table thead th.num, .exp-table tbody td.num {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+    .exp-table tbody td {
+        padding: 11px 10px;
+        border-bottom: 1px solid #F1F5F9;
+        color: #0F172A;
+        vertical-align: middle;
+    }
+    .exp-table tbody tr:last-child td { border-bottom: none; }
+    .exp-table tbody tr:hover { background: #F8FAFC; }
+    .txt-green { color: #059669; font-weight: 600; }
+    .txt-red   { color: #DC2626; font-weight: 600; }
+    .status-pill {
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 600;
+        padding: 3px 8px;
+        border-radius: 6px;
+        white-space: nowrap;
+    }
+    .st-muted { background: #F1F5F9; color: #64748B; border: 1px solid #E2E8F0; }
+    .st-green { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
+    .st-red   { background: #FEF2F2; color: #B91C1C; border: 1px solid #FECACA; }
+</style>
+""", unsafe_allow_html=True)
+
+
+
 def kpi_card(label, value, href, accent, bg_top, delta_text=None):
     delta_html = (
         f'<div style="margin-top:8px;display:inline-block;padding:3px 8px;border-radius:999px;'
@@ -477,24 +602,82 @@ with tab3:
         st.plotly_chart(fig_lift, width='stretch')
     if exp_summary is not None:
         st.subheader("Experiment Summary (95% CIs)")
-        exp_disp = exp_summary.copy()
-        if "p_val" in exp_disp.columns:
-            exp_disp["p_val"] = exp_disp["p_val"].apply(lambda x: "< 0.001" if x < 0.001 else f"{x:.4f}")
-        st.dataframe(
-            exp_disp,
-            width='stretch',
-            hide_index=True,
-            column_config={
-                "metric": st.column_config.TextColumn("Metric"),
-                "treat": st.column_config.NumberColumn("Free Delivery", format="%.4f"),
-                "ctrl": st.column_config.NumberColumn("Control", format="%.4f"),
-                "diff": st.column_config.NumberColumn("Diff", format="%.4f"),
-                "lift_pct": st.column_config.NumberColumn("Lift %", format="%.2f%%"),
-                "ci_low": st.column_config.NumberColumn("CI Low", format="%.4f"),
-                "ci_high": st.column_config.NumberColumn("CI High", format="%.4f"),
-                "p_val": st.column_config.TextColumn("p-value"),
-            },
-        )
+        def render_exp_summary(df):
+            def fmt_num(metric, val):
+                m = str(metric).lower()
+                if "conversion" in m:
+                    return f"{val*100:.2f}%"
+                if "aov" in m or "margin" in m:
+                    sign = "-" if val < 0 else ""
+                    return f"{sign}₹{abs(val):.2f}"
+                return f"{val:.4f}"
+
+            rows_html = []
+            for _, r in df.iterrows():
+                metric = str(r.iloc[0])
+                treat, ctrl, diff, lift, ci_l, ci_h, pval = float(r["treat"]), float(r["ctrl"]), float(r["diff"]), float(r["lift_pct"]), float(r["ci_low"]), float(r["ci_high"]), float(r["p_val"])
+                is_margin = "margin" in metric.lower()
+                is_sig = pval < 0.05
+
+                val_cls = "txt-red" if is_margin and treat < 0 else ""
+                diff_cls = "txt-red" if (is_margin and diff < 0) else ("txt-green" if diff > 0 else "")
+                lift_cls = "txt-green" if lift > 0 else "txt-red"
+                p_str = "< 0.001" if pval < 0.001 else f"p = {pval:.4f}"
+
+                if not is_sig:
+                    badge = '<span class="status-pill st-muted">Not Sig.</span>'
+                elif is_margin and diff < 0:
+                    badge = '<span class="status-pill st-red">Stat. Sig. ▲ Loss Increase</span>'
+                else:
+                    badge = '<span class="status-pill st-green">Stat. Sig. ★</span>'
+
+                rows_html.append(
+                    f"<tr>"
+                    f"<td>{metric}</td>"
+                    f"<td class='num {val_cls}'>{fmt_num(metric, treat)}</td>"
+                    f"<td class='num {val_cls}'>{fmt_num(metric, ctrl)}</td>"
+                    f"<td class='num {diff_cls}'>{'+' if diff>0 else ''}{fmt_num(metric, diff)}</td>"
+                    f"<td class='num {lift_cls}'>{'+' if lift>0 else ''}{lift:.2f}%</td>"
+                    f"<td class='num'>{fmt_num(metric, ci_l)}</td>"
+                    f"<td class='num'>{fmt_num(metric, ci_h)}</td>"
+                    f"<td class='num'>{p_str}</td>"
+                    f"<td style='text-align:right;'>{badge}</td>"
+                    f"</tr>"
+                )
+
+            html = f"""
+            <div class="exp-card">
+                <div class="exp-header">
+                    <div class="exp-title">Experiment Summary (95% Confidence Intervals) <span class="exp-badge">8-WEEK A/B TEST</span></div>
+                </div>
+                <div class="kpi-pills">
+                    <span class="pill pill-neutral">👥 Sample Size: 316.98K Orders</span>
+                    <span class="pill pill-green">↗ Orders Lift: +14.85% (Sig.)</span>
+                    <span class="pill pill-red">$ Margin Impact: -₹24.64/Order (Sig.)</span>
+                </div>
+                <table class="exp-table">
+                    <thead>
+                        <tr>
+                            <th>Metric</th>
+                            <th class="num">Free Delivery</th>
+                            <th class="num">Control</th>
+                            <th class="num">Diff</th>
+                            <th class="num">Lift %</th>
+                            <th class="num">CI Low</th>
+                            <th class="num">CI High</th>
+                            <th class="num">p-value</th>
+                            <th style="text-align:right;">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>{''.join(rows_html)}</tbody>
+                </table>
+            </div>
+            """
+            st.markdown(html, unsafe_allow_html=True)
+
+        render_exp_summary(exp_summary)
+        # Keep CSV download right below the card
+        st.download_button("Export Experiment Summary CSV", exp_summary.to_csv(index=False).encode("utf-8"), file_name="experiment_summary.csv", mime="text/csv")
 
 
 with tab4:
