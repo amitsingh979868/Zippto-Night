@@ -11,6 +11,27 @@ st.set_page_config(page_title="Zippto Night Owl Dashboard", layout="wide")
 
 st.markdown("""
 <style>
+    section[data-testid="stSidebar"] label,
+    section[data-testid="stSidebar"] label p,
+    section[data-testid="stSidebar"] label div,
+    section[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p,
+    section[data-testid="stSidebar"] [data-testid="stRadio"] label span,
+    section[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] p,
+    section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
+    section[data-testid="stSidebar"] small {
+        color: #F8FAFC !important;
+    }
+    section[data-testid="stSidebar"] [data-testid="stMultiSelect"] div[data-baseweb="select"] > div {
+        background-color: #1E293B !important;
+        border-color: #475569 !important;
+    }
+</style>
+""", unsafe_allow_html=True)
+
+
+
+st.markdown("""
+<style>
     /* Ensure both sidebar container and inner content get dark navy background */
     section[data-testid="stSidebar"],
     section[data-testid="stSidebar"] > div {
@@ -725,13 +746,13 @@ with tab4:
             column_config={
                 "segment": st.column_config.TextColumn("Segment"),
                 "users": st.column_config.NumberColumn("Users", format="%d"),
-                "Pre-Launch": st.column_config.NumberColumn("Pre-Launch Day/User", format="%.2f"),
-                "Post-Launch": st.column_config.NumberColumn("Post-Launch Day/User", format="%.2f"),
+                "pre_day_orders_per_user": st.column_config.NumberColumn("Pre-Launch Day/User", format="%.2f"),
+                "post_day_orders_per_user": st.column_config.NumberColumn("Post-Launch Day/User", format="%.2f"),
                 "change_vs_pre": st.column_config.NumberColumn("Change", format="%+.2f"),
             },
         )
         fig_sp = px.bar(
-            sp.melt(id_vars="segment", value_vars=["Pre-Launch", "Post-Launch"]),
+            sp.melt(id_vars="segment", value_vars=["pre_day_orders_per_user", "post_day_orders_per_user"]),
             x="segment", y="value", color="variable", barmode="group",
             labels={"value": "Day Orders / User", "variable": "Period", "segment": "Segment"},
             text_auto=".2f"
