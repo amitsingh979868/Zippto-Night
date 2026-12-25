@@ -11,6 +11,40 @@ st.set_page_config(page_title="Zippto Night Owl Dashboard", layout="wide")
 
 st.markdown("""
 <style>
+    /* Ensure both sidebar container and inner content get dark navy background */
+    section[data-testid="stSidebar"],
+    section[data-testid="stSidebar"] > div {
+        background: linear-gradient(180deg, #0F172A 0%, #1E293B 100%) !important;
+        border-right: 1px solid #334155 !important;
+    }
+    section[data-testid="stSidebar"] h1,
+    section[data-testid="stSidebar"] h2,
+    section[data-testid="stSidebar"] h3,
+    section[data-testid="stSidebar"] p,
+    section[data-testid="stSidebar"] label,
+    section[data-testid="stSidebar"] span {
+        color: #F1F5F9 !important;
+    }
+    section[data-testid="stSidebar"] .stCaption {
+        color: #94A3B8 !important;
+    }
+    section[data-testid="stSidebar"] div[data-baseweb="select"] > div {
+        background-color: #1E293B !important;
+        border-color: #475569 !important;
+        color: #FFFFFF !important;
+    }
+    section[data-testid="stSidebar"] span[data-baseweb="tag"] {
+        background-color: #2563EB !important;
+        color: #FFFFFF !important;
+        border-radius: 6px !important;
+    }
+</style>
+""", unsafe_allow_html=True)
+
+
+
+st.markdown("""
+<style>
     /* Midnight-Navy Executive Sidebar */
     [data-testid="stSidebar"] {
         background: linear-gradient(180deg, #0F172A 0%, #1E293B 100%) !important;
@@ -691,13 +725,13 @@ with tab4:
             column_config={
                 "segment": st.column_config.TextColumn("Segment"),
                 "users": st.column_config.NumberColumn("Users", format="%d"),
-                "pre_day_orders_per_user": st.column_config.NumberColumn("Pre-Launch Day/User", format="%.2f"),
-                "post_day_orders_per_user": st.column_config.NumberColumn("Post-Launch Day/User", format="%.2f"),
+                "Pre-Launch": st.column_config.NumberColumn("Pre-Launch Day/User", format="%.2f"),
+                "Post-Launch": st.column_config.NumberColumn("Post-Launch Day/User", format="%.2f"),
                 "change_vs_pre": st.column_config.NumberColumn("Change", format="%+.2f"),
             },
         )
         fig_sp = px.bar(
-            sp.melt(id_vars="segment", value_vars=["pre_day_orders_per_user", "post_day_orders_per_user"]),
+            sp.melt(id_vars="segment", value_vars=["Pre-Launch", "Post-Launch"]),
             x="segment", y="value", color="variable", barmode="group",
             labels={"value": "Day Orders / User", "variable": "Period", "segment": "Segment"},
             text_auto=".2f"
